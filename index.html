@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Performance Dashboard — Obinna Anokam</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --bg-tertiary: #f0efeb;
+    --text: #1a1a1a;
+    --text-secondary: #595959;
+    --text-muted: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-strong: rgba(0,0,0,0.22);
+    --navy: #1F4E79;
+    --blue: #378ADD;
+    --blue-light: #E6F1FB;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --purple: #534AB7;
+    --gray: #888780;
+    --success-bg: #E1F5EE; --success-text: #085041;
+    --warning-bg: #FAEEDA; --warning-text: #633806;
+    --danger-bg:  #FCEBEB; --danger-text:  #791F1F;
+    --info-bg:    #E6F1FB; --info-text:    #0C447C;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg-secondary: #252523;
+      --bg-tertiary: #2e2e2b;
+      --text: #f0efe9;
+      --text-secondary: #aaa89f;
+      --text-muted: #6b6a65;
+      --border: rgba(255,255,255,0.10);
+      --border-strong: rgba(255,255,255,0.20);
+      --navy: #5b9bd5;
+      --blue-light: #0c1f33;
+      --teal-light: #04201a;
+      --amber-light: #201400;
+      --red-light: #200808;
+      --success-bg: #04201a; --success-text: #9FE1CB;
+      --warning-bg: #201400; --warning-text: #FAC775;
+      --danger-bg:  #200808; --danger-text:  #F09595;
+      --info-bg:    #0c1f33; --info-text:    #85B7EB;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .shell {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header-title { font-size: 22px; font-weight: 500; color: var(--text); }
+  .header-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .header-badge {
+    font-size: 12px; color: var(--text-secondary);
+    background: var(--bg-secondary); padding: 5px 12px;
+    border-radius: var(--radius-md); border: 0.5px solid var(--border);
+    white-space: nowrap;
+  }
+  .author-strip {
+    background: var(--navy);
+    color: #fff;
+    border-radius: var(--radius-lg);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .author-strip .name { font-size: 15px; font-weight: 500; }
+  .author-strip .certs { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .author-strip .contact { font-size: 12px; opacity: 0.75; text-align: right; }
+
+  /* Nav */
+  .nav { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .nav button {
+    padding: 7px 16px;
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav button:hover { background: var(--bg-secondary); }
+  .nav button.active {
+    background: var(--info-bg);
+    color: var(--info-text);
+    border-color: var(--blue);
+    font-weight: 500;
+  }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* KPI grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .kpi { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 14px 16px; }
+  .kpi-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; }
+  .kpi-val { font-size: 22px; font-weight: 500; color: var(--text); }
+  .kpi-sub { font-size: 11px; margin-top: 4px; }
+  .up { color: var(--success-text); }
+  .dn { color: var(--danger-text); }
+  .neutral { color: var(--text-muted); }
+
+  /* Cards */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 1rem; }
+
+  /* Grid layouts */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 580px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .ld { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table.dt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.dt th { font-size: 11px; font-weight: 500; color: var(--text-secondary); text-align: left; padding: 8px 10px; border-bottom: 0.5px solid var(--border); white-space: nowrap; }
+  table.dt td { padding: 8px 10px; border-bottom: 0.5px solid var(--border); color: var(--text); }
+  table.dt tr:last-child td { border-bottom: none; }
+
+  /* Badges */
+  .badge { font-size: 11px; padding: 2px 9px; border-radius: var(--radius-md); font-weight: 500; white-space: nowrap; }
+  .b-green  { background: var(--success-bg); color: var(--success-text); }
+  .b-amber  { background: var(--warning-bg); color: var(--warning-text); }
+  .b-red    { background: var(--danger-bg);  color: var(--danger-text);  }
+  .b-blue   { background: var(--info-bg);    color: var(--info-text);    }
+
+  /* Alert box */
+  .alert { margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-md); font-size: 12px; line-height: 1.5; }
+  .alert-red { background: var(--danger-bg); color: var(--danger-text); }
+  .alert-green { background: var(--success-bg); color: var(--success-text); }
+
+  /* Footer */
+  .footer {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 0.5px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Author strip -->
+  <div class="author-strip">
+    <div>
+      <div class="name">Obinna Anokam — Junior Business Analyst</div>
+      <div class="certs">BCS Foundation in Business Analysis &nbsp;·&nbsp; Google Data Analytics &nbsp;·&nbsp; Anthropic AI Fluency</div>
+    </div>
+    <div class="contact">
+      obinnaanokam@gmail.com<br>United Kingdom
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="header-title">Sales Performance Dashboard</div>
+      <div class="header-sub">E-Commerce Retail Client &nbsp;·&nbsp; Jan 2024 – Dec 2024 &nbsp;·&nbsp; Freelance Engagement</div>
+    </div>
+    <div class="header-badge"><i class="ti ti-calendar"></i> FY 2024</div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <button class="active" onclick="switchPage('overview',this)"><i class="ti ti-chart-bar"></i> Overview</button>
+    <button onclick="switchPage('products',this)"><i class="ti ti-package"></i> Products</button>
+    <button onclick="switchPage('customers',this)"><i class="ti ti-users"></i> Customers</button>
+    <button onclick="switchPage('channels',this)"><i class="ti ti-speakerphone"></i> Channels</button>
+  </nav>
+
+  <!-- PAGE 1: OVERVIEW -->
+  <div id="page-overview" class="page active">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total revenue</div><div class="kpi-val">£84,320</div><div class="kpi-sub up">↑ 18% vs prior year</div></div>
+      <div class="kpi"><div class="kpi-label">Total orders</div><div class="kpi-val">1,847</div><div class="kpi-sub up">↑ 12% vs prior year</div></div>
+      <div class="kpi"><div class="kpi-label">Avg order value</div><div class="kpi-val">£45.65</div><div class="kpi-sub up">↑ 5% vs prior year</div></div>
+      <div class="kpi"><div class="kpi-label">Returning customers</div><div class="kpi-val">38%</div><div class="kpi-sub up">↑ 6pp vs prior year</div></div>
+      <div class="kpi"><div class="kpi-label">Conversion rate</div><div class="kpi-val">3.2%</div><div class="kpi-sub dn">↓ 0.3pp vs prior year</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Monthly revenue vs orders — FY 2024</div>
+      <div class="legend">
+        <span><span class="ld" style="background:#378ADD;"></span>Revenue (£) — left axis</span>
+        <span><span class="ld" style="background:#1D9E75; border: 1px dashed #1D9E75;"></span>Orders — right axis</span>
+      </div>
+      <div style="position:relative;height:280px;"><canvas id="c1" role="img" aria-label="Dual-axis line chart showing monthly revenue and orders Jan–Dec 2024. Revenue peaks in November and December.">Revenue peaks in Q4.</canvas></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Revenue by quarter</div>
+        <div style="position:relative;height:210px;"><canvas id="c2" role="img" aria-label="Bar chart of quarterly revenue. Q4 £24,760 is the highest quarter.">Q4 highest at £24,760.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Order status breakdown</div>
+        <div class="legend">
+          <span><span class="ld" style="background:#1D9E75;"></span>Completed 78%</span>
+          <span><span class="ld" style="background:#378ADD;"></span>Processing 11%</span>
+          <span><span class="ld" style="background:#BA7517;"></span>Returned 7%</span>
+          <span><span class="ld" style="background:#E24B4A;"></span>Cancelled 4%</span>
+        </div>
+        <div style="position:relative;height:175px;"><canvas id="c3" role="img" aria-label="Doughnut chart: 78% completed, 11% processing, 7% returned, 4% cancelled.">78% completed.</canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">BA insight — what the dual-axis tells us</div>
+      <p style="font-size:13px; color:var(--text-secondary); line-height:1.7;">
+        Revenue and orders both peak in <strong style="color:var(--text)">November–December</strong>, but revenue grows faster than order volume in Q4 — indicating a higher average order value during the festive period. This suggests customers are purchasing higher-value or bundled products at Christmas. <strong style="color:var(--text)">Recommendation:</strong> introduce gift bundles and premium product sets in October to capture early festive spend and further lift average order value.
+      </p>
+    </div>
+  </div>
+
+  <!-- PAGE 2: PRODUCTS -->
+  <div id="page-products" class="page">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Active SKUs</div><div class="kpi-val">48</div><div class="kpi-sub neutral">Across 6 categories</div></div>
+      <div class="kpi"><div class="kpi-label">Top category</div><div class="kpi-val">Candles</div><div class="kpi-sub up">34% of revenue</div></div>
+      <div class="kpi"><div class="kpi-label">Avg gross margin</div><div class="kpi-val">52%</div><div class="kpi-sub up">↑ 3pp vs prior year</div></div>
+      <div class="kpi"><div class="kpi-label">Out-of-stock events</div><div class="kpi-val">7</div><div class="kpi-sub up">↓ from 18 prior year</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue by product category</div>
+      <div style="position:relative;height:240px;"><canvas id="c4" role="img" aria-label="Horizontal bar chart. Candles £28,670 top, followed by Ceramics, Textiles, Wall Art, Jewellery, Gifting.">Candles top category.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 8 products by revenue — FY 2024</div>
+      <div class="table-wrap">
+        <table class="dt">
+          <thead><tr><th>Product</th><th>Category</th><th>Units sold</th><th>Revenue</th><th>Margin</th><th>Status</th></tr></thead>
+          <tbody id="prod-table"></tbody>
+        </table>
+      </div>
+      <div class="alert alert-green" style="margin-top:12px;">
+        <strong>Insight:</strong> Wall Art has the highest margin (67%) but only ranks 4th by revenue. Increasing marketing focus on this category could improve overall profitability without increasing cost base.
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3: CUSTOMERS -->
+  <div id="page-customers" class="page">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total customers</div><div class="kpi-val">1,204</div><div class="kpi-sub up">↑ 22% vs prior year</div></div>
+      <div class="kpi"><div class="kpi-label">New customers</div><div class="kpi-val">746</div><div class="kpi-sub neutral">62% of base</div></div>
+      <div class="kpi"><div class="kpi-label">Repeat customers</div><div class="kpi-val">458</div><div class="kpi-sub up">38% of base ↑ 6pp</div></div>
+      <div class="kpi"><div class="kpi-label">Avg lifetime value</div><div class="kpi-val">£70.03</div><div class="kpi-sub up">↑ £8 vs prior year</div></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">New vs returning customers by month</div>
+        <div class="legend">
+          <span><span class="ld" style="background:#378ADD;"></span>New</span>
+          <span><span class="ld" style="background:#1D9E75;"></span>Returning</span>
+        </div>
+        <div style="position:relative;height:220px;"><canvas id="c5" role="img" aria-label="Stacked bar chart of new and returning customers per month.">Customer split monthly.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Customer spend distribution</div>
+        <div style="position:relative;height:220px;"><canvas id="c6" role="img" aria-label="Bar chart showing spend bands. £26–50 is the most common band with 448 customers.">Most customers spend £26–50.</canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Average order value trend — monthly</div>
+      <div style="position:relative;height:200px;"><canvas id="c7" role="img" aria-label="Line chart of average order value per month. Spikes to £52.80 in December.">AOV spikes in December.</canvas></div>
+      <div class="alert alert-green">
+        <strong>Insight:</strong> AOV is relatively flat at ~£45.60 for 11 months then jumps to £52.80 in December. This confirms the Q4 festive uplift hypothesis from the Overview page and supports the gift bundle recommendation.
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 4: CHANNELS -->
+  <div id="page-channels" class="page">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Top channel</div><div class="kpi-val">Organic</div><div class="kpi-sub up">41% of revenue</div></div>
+      <div class="kpi"><div class="kpi-label">Paid social ROAS</div><div class="kpi-val">1.4×</div><div class="kpi-sub dn">Below 3× target</div></div>
+      <div class="kpi"><div class="kpi-label">Email ROAS</div><div class="kpi-val">8.2×</div><div class="kpi-sub up">Best performing</div></div>
+      <div class="kpi"><div class="kpi-label">Referral revenue</div><div class="kpi-val">£9,140</div><div class="kpi-sub up">↑ 31% vs prior year</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue by acquisition channel — monthly</div>
+      <div class="legend">
+        <span><span class="ld" style="background:#378ADD;"></span>Organic search</span>
+        <span><span class="ld" style="background:#1D9E75;"></span>Email marketing</span>
+        <span><span class="ld" style="background:#BA7517;"></span>Paid social</span>
+        <span><span class="ld" style="background:#534AB7;"></span>Referral</span>
+        <span><span class="ld" style="background:#888780;"></span>Direct</span>
+      </div>
+      <div style="position:relative;height:260px;"><canvas id="c8" role="img" aria-label="Stacked bar chart of revenue by channel per month across FY 2024.">Channel revenue stacked monthly.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Channel efficiency — revenue vs spend</div>
+      <div class="table-wrap">
+        <table class="dt">
+          <thead><tr><th>Channel</th><th>Revenue</th><th>Ad spend</th><th>ROAS</th><th>Conv. rate</th><th>Recommendation</th></tr></thead>
+          <tbody>
+            <tr><td>Organic search</td><td>£34,571</td><td>£0</td><td>—</td><td>4.1%</td><td><span class="badge b-green">Invest in SEO</span></td></tr>
+            <tr><td>Email marketing</td><td>£18,240</td><td>£2,220</td><td>8.2×</td><td>5.8%</td><td><span class="badge b-green">Scale up</span></td></tr>
+            <tr><td>Referral</td><td>£9,140</td><td>£1,200</td><td>7.6×</td><td>3.9%</td><td><span class="badge b-green">Grow programme</span></td></tr>
+            <tr><td>Direct</td><td>£12,850</td><td>£0</td><td>—</td><td>3.5%</td><td><span class="badge b-blue">Monitor</span></td></tr>
+            <tr><td>Paid social (Instagram)</td><td>£9,519</td><td>£6,720</td><td>1.4×</td><td>1.8%</td><td><span class="badge b-red">Review / pause</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="alert alert-red">
+        <strong>Key insight:</strong> Paid social generates only £1.40 per £1.00 spent vs email's £8.20. Reallocating 50% of the Instagram budget (£3,360/yr) to email marketing at current ROAS would generate an estimated additional <strong>£24,192</strong> in revenue annually — a net gain of ~£20,832.
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span>Obinna Anokam · Junior Business Analyst · obinnaanokam@gmail.com</span>
+    <span>BCS Foundation · Google Data Analytics · Anthropic AI Fluency · FY 2024 Data</span>
+  </div>
+
+</div>
+
+<script>
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const revenue = [4820,5230,6140,6890,7200,7540,6980,7120,7640,8320,11200,11240];
+const orders  = [106,115,135,151,158,165,153,156,167,182,246,213];
+
+function switchPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const gridC = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+const tickC = isDark ? '#aaa' : '#888';
+
+/* C1 — Dual axis revenue & orders */
+new Chart(document.getElementById('c1'), {
+  type:'line',
+  data:{ labels:months, datasets:[
+    {label:'Revenue (£)',data:revenue,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.07)',tension:0.4,pointRadius:3,yAxisID:'y'},
+    {label:'Orders',data:orders,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.07)',tension:0.4,pointRadius:3,borderDash:[5,4],yAxisID:'y2'}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:gridC},ticks:{color:tickC,font:{size:11}}},
+      y:{grid:{color:gridC},ticks:{color:tickC,font:{size:11},callback:v=>'£'+v.toLocaleString()}},
+      y2:{position:'right',grid:{drawOnChartArea:false},ticks:{color:tickC,font:{size:11}}}
+    }}
+});
+
+/* C2 — Quarterly bar */
+new Chart(document.getElementById('c2'), {
+  type:'bar',
+  data:{labels:['Q1','Q2','Q3','Q4'],datasets:[{data:[16190,21630,21740,24760],backgroundColor:['#B5D4F4','#85B7EB','#378ADD','#185FA5'],borderRadius:4}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:gridC},ticks:{color:tickC}},y:{grid:{color:gridC},ticks:{color:tickC,callback:v=>'£'+v.toLocaleString()}}}}
+});
+
+/* C3 — Doughnut */
+new Chart(document.getElementById('c3'), {
+  type:'doughnut',
+  data:{labels:['Completed','Processing','Returned','Cancelled'],datasets:[{data:[78,11,7,4],backgroundColor:['#1D9E75','#378ADD','#BA7517','#E24B4A'],borderWidth:2,borderColor:isDark?'#1c1c1a':'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}
+});
+
+/* C4 — Category horizontal bar */
+new Chart(document.getElementById('c4'), {
+  type:'bar',
+  data:{labels:['Candles','Ceramics','Textiles','Wall Art','Jewellery','Gifting'],datasets:[{data:[28670,17240,14120,11850,8430,4010],backgroundColor:'#378ADD',borderRadius:4}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:gridC},ticks:{color:tickC,callback:v=>'£'+v.toLocaleString()}},y:{grid:{color:'transparent'},ticks:{color:tickC,font:{size:12}}}}}
+});
+
+/* Product table */
+const prods=[
+  {name:'Soy Pillar Candle',cat:'Candles',units:842,rev:'£12,630',margin:'61%',s:'green'},
+  {name:'Speckled Mug Set',cat:'Ceramics',units:518,rev:'£9,840',margin:'54%',s:'green'},
+  {name:'Linen Throw (Natural)',cat:'Textiles',units:394,rev:'£8,270',margin:'48%',s:'green'},
+  {name:'Abstract Print A3',cat:'Wall Art',units:612,rev:'£7,650',margin:'67%',s:'green'},
+  {name:'Reed Diffuser',cat:'Candles',units:480,rev:'£7,200',margin:'58%',s:'amber'},
+  {name:'Handmade Ring',cat:'Jewellery',units:203,rev:'£6,090',margin:'55%',s:'green'},
+  {name:'Woven Basket',cat:'Textiles',units:290,rev:'£5,800',margin:'42%',s:'amber'},
+  {name:'Gift Box Set',cat:'Gifting',units:160,rev:'£4,000',margin:'38%',s:'red'},
+];
+const tb=document.getElementById('prod-table');
+prods.forEach(p=>{
+  const bClass=p.s==='green'?'b-green':p.s==='amber'?'b-amber':'b-red';
+  const bLabel=p.s==='green'?'High margin':p.s==='amber'?'Review':'Low margin';
+  tb.innerHTML+=`<tr><td>${p.name}</td><td>${p.cat}</td><td>${p.units}</td><td>${p.rev}</td><td>${p.margin}</td><td><span class="badge ${bClass}">${bLabel}</span></td></tr>`;
+});
+
+/* C5 — New vs returning stacked */
+new Chart(document.getElementById('c5'), {
+  type:'bar',
+  data:{labels:months,datasets:[
+    {label:'New',data:[52,61,74,82,88,94,78,84,91,102,156,123],backgroundColor:'#378ADD',borderRadius:2},
+    {label:'Returning',data:[54,54,61,69,70,71,75,72,76,80,90,90],backgroundColor:'#1D9E75',borderRadius:2}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{stacked:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10}}},y:{stacked:true,grid:{color:gridC},ticks:{color:tickC}}}}
+});
+
+/* C6 — Spend distribution */
+new Chart(document.getElementById('c6'), {
+  type:'bar',
+  data:{labels:['£0–25','£26–50','£51–75','£76–100','£100+'],datasets:[{data:[312,448,226,138,80],backgroundColor:['#B5D4F4','#85B7EB','#378ADD','#185FA5','#042C53'],borderRadius:4}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:gridC},ticks:{color:tickC,font:{size:11}}},y:{grid:{color:gridC},ticks:{color:tickC}}}}
+});
+
+/* C7 — AOV trend */
+new Chart(document.getElementById('c7'), {
+  type:'line',
+  data:{labels:months,datasets:[{data:[45.5,45.5,45.5,45.6,45.6,45.7,45.6,45.6,45.7,45.7,45.5,52.8],borderColor:'#534AB7',backgroundColor:'rgba(83,74,183,0.07)',tension:0.4,pointRadius:3,fill:true}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:gridC},ticks:{color:tickC,font:{size:11}}},y:{min:44,max:55,grid:{color:gridC},ticks:{color:tickC,callback:v=>'£'+v.toFixed(2)}}}}
+});
+
+/* C8 — Channel stacked bar */
+new Chart(document.getElementById('c8'), {
+  type:'bar',
+  data:{labels:months,datasets:[
+    {label:'Organic',data:[1780,1920,2240,2520,2630,2760,2550,2600,2790,3040,4100,4111],backgroundColor:'#378ADD'},
+    {label:'Email',data:[680,740,890,1020,1060,1110,1000,1020,1100,1180,3040,2400],backgroundColor:'#1D9E75'},
+    {label:'Paid social',data:[980,870,780,720,800,810,640,670,600,740,660,249],backgroundColor:'#BA7517'},
+    {label:'Referral',data:[520,560,660,820,870,910,820,840,900,960,1080,1200],backgroundColor:'#534AB7'},
+    {label:'Direct',data:[860,1140,1570,1810,1840,1950,1970,1990,2250,2400,2320,3280],backgroundColor:'#888780'},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{stacked:true,grid:{color:gridC},ticks:{color:tickC,font:{size:10}}},y:{stacked:true,grid:{color:gridC},ticks:{color:tickC,callback:v=>'£'+v.toLocaleString()}}}}
+});
+</script>
+</body>
+</html>
